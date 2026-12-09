@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>莫德权 · MO DEQUAN — 3D 游戏建模与 UE5 技术美术作品集</title>
+  <style>
+    :root {
+      --bg: #06070a;
+      --bg-2: #0b0d13;
+      --surface: #10131b;
+      --surface-hover: #151924;
+      --gold: #e2be6e;
+      --gold-soft: #f5dfaa;
+      --gold-dim: rgba(226, 190, 110, 0.16);
+      --gold-line: rgba(226, 190, 110, 0.28);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --text: #f3f1eb;
+      --muted: #9a9da6;
+      --dim: #666a75;
+      --serif: "Noto Serif SC", "Songti SC", "STSong", "Georgia", serif;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle film grain */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: radial-gradient(rgba(255,255,255,0.6) 0.6px, transparent 0.6px);
+      background-size: 3px 3px;
+    }
+
+    /* Ambient Cursor Spotlight */
+    .cursor-aura {
+      position: fixed;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(226, 190, 110, 0.085) 0%, rgba(226, 190, 110, 0.02) 40%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s ease;
+      opacity: 0;
+    }
+
+    /* Top Scroll Progress */
+    .scroll-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #9f7c34, var(--gold), var(--gold-soft));
+      box-shadow: 0 0 12px rgba(226, 190, 110, 0.6);
+      z-index: 100;
+    }
+
+    /* Preloader Curtain */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #050608;
+      display: grid;
+      place-items: center;
+      transition: opacity 0.55s var(--ease), visibility 0.55s;
+    }
+    .curtain.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .curtain-inner { text-align: center; }
+    .curtain-name {
+      font-family: var(--serif);
+      font-size: 28px;
+      letter-spacing: 0.45em;
+      color: var(--gold-soft);
+      padding-left: 0.45em;
+    }
+    .curtain-bar {
+      width: 140px;
+      height: 1px;
+      margin: 18px auto 0;
+      background: rgba(226, 190, 110, 0.18);
+      overflow: hidden;
+      position: relative;
+    }
+    .curtain-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      animation: sweep 0.7s var(--ease) forwards;
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    /* Navigation */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 60;
+      backdrop-filter: blur(16px);
+      background: rgba(6, 7, 10, 0.72);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.25s;
+    }
+    .nav-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .monogram {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--gold-line);
+      background: radial-gradient(circle at 30% 30%, rgba(226, 190, 110, 0.24), rgba(10, 12, 18, 0.9));
+      display: grid;
+      place-items: center;
+      font-family: var(--serif);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      letter-spacing: 0.04em;
+    }
+    .nav-brand-txt strong { font-size: 15px; letter-spacing: 0.12em; display: block; line-height: 1.15; }
+    .nav-brand-txt span { font-family: var(--mono); font-size: 10px; color: var(--gold); letter-spacing: 0.18em; }
+
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      transition: color 0.2s;
+      position: relative;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold-soft); }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -6px;
+      height: 1px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transition: transform 0.25s var(--ease);
+    }
+    .nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+      transition: all 0.25s var(--ease);
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold-soft); background: rgba(226, 190, 110, 0.08); transform: translateY(-2px); }
+    .btn-gold {
+      background: linear-gradient(135deg, #d7af5a, #f2d99d);
+      color: #0b0c10;
+      border-color: transparent;
+      box-shadow: 0 8px 28px rgba(226, 190, 110, 0.28);
+    }
+    .btn-gold:hover { color: #050608; filter: brightness(1.06); box-shadow: 0 12px 36px rgba(226, 190, 110, 0.42); background: linear-gradient(135deg, #e0b965, #faebc3); }
+
+    /* Hero Stage */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 110px 28px 70px;
+      overflow: hidden;
+    }
+    #waveCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 45%, transparent 15%, rgba(6, 7, 10, 0.85) 100%),
+        linear-gradient(180deg, rgba(6, 7, 10, 0.35) 0%, transparent 25%, rgba(6, 7, 10, 0.96) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-line);
+      background: rgba(226, 190, 110, 0.06);
+      width: fit-content;
+    }
+    .eyebrow .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      animation: breathe 2.2s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%, 100% { opacity: 0.45; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.25); } }
+
+    .hero-title {
+      margin-top: 22px;
+      font-family: var(--serif);
+      font-size: clamp(44px, 6vw, 78px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.08em;
+    }
+    .hero-title .gold {
+      background: linear-gradient(110deg, #b88d3a 0%, #f5dfaa 45%, #d6ac55 75%, #fff0c7 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 6s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: 200% center; } }
+
+    .hero-sub {
+      margin-top: 14px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      letter-spacing: 0.28em;
+      color: var(--muted);
+    }
+    .hero-bio {
+      margin-top: 22px;
+      max-width: 610px;
+      font-size: 14.5px;
+      color: #c8c5bc;
+      line-height: 1.85;
+    }
+    .hero-cta {
+      margin-top: 30px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-metrics {
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .metric strong {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      display: block;
+      line-height: 1.2;
+    }
+    .metric span { font-size: 12px; color: var(--muted); }
+
+    /* Hero Featured Showcase Stack */
+    .hero-stage-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--gold-line);
+      background: rgba(14, 17, 24, 0.82);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 60px rgba(226, 190, 110, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.25s var(--ease);
+    }
+    .hero-video-wrap {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #080a0f;
+      overflow: hidden;
+    }
+    .hero-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-stage-overlay {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 36px 20px 16px;
+      background: linear-gradient(transparent, rgba(6, 7, 10, 0.94));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .hero-stage-overlay .t { font-size: 15px; font-weight: 700; color: #fff; }
+    .hero-stage-overlay .s { font-family: var(--mono); font-size: 11px; color: var(--gold); margin-top: 2px; }
+    .hero-mini-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+    .hero-mini-item {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      cursor: pointer;
+      background: #090b10;
+    }
+    .hero-mini-item img { width: 100%; height: 100%; object-fit: cover; opacity: 0.82; transition: all 0.35s var(--ease); display: block; }
+    .hero-mini-item:hover img { opacity: 1; transform: scale(1.07); }
+    .hero-mini-item span {
+      position: absolute;
+      left: 8px; bottom: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    }
+
+    /* Sections */
+    .section {
+      position: relative;
+      z-index: 2;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 96px 28px 0;
+    }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 36px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-num {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--gold);
+      letter-spacing: 0.22em;
+      margin-bottom: 8px;
+    }
+    .sec-title {
+      font-family: var(--serif);
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .sec-desc { max-width: 480px; font-size: 13.5px; color: var(--muted); }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(34px);
+      transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    /* Interactive Comparison Sliders */
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px;
+    }
+    .cmp-card {
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s;
+    }
+    .cmp-card:hover { border-color: var(--gold-line); }
+    .cmp-stage {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #080a0f;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .cmp-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .cmp-after {
+      clip-path: inset(0 0 0 50%);
+    }
+    .cmp-divider {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: var(--gold);
+      box-shadow: 0 0 18px rgba(226, 190, 110, 0.8);
+      pointer-events: none;
+    }
+    .cmp-handle {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: rgba(10, 12, 18, 0.9);
+      border: 2px solid var(--gold);
+      color: var(--gold-soft);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+    .cmp-pill {
+      position: absolute;
+      top: 14px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(6, 7, 10, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      font-weight: 600;
+      color: #f8fafc;
+      pointer-events: none;
+    }
+    .cmp-pill.left { left: 14px; border-color: var(--gold-line); color: var(--gold-soft); }
+    .cmp-pill.right { right: 14px; }
+    .cmp-body { padding: 20px 24px 22px; }
+    .cmp-body .b { font-family: var(--mono); font-size: 10.5px; color: var(--gold); letter-spacing: 0.16em; }
+    .cmp-body h3 { font-size: 17.5px; margin-top: 6px; font-weight: 700; }
+    .cmp-body p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    /* Filter Tabs */
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s var(--ease);
+    }
+    .filter-btn:hover { color: var(--text); border-color: var(--border-hi); }
+    .filter-btn.active {
+      background: rgba(226, 190, 110, 0.15);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+    }
+    .filter-btn .cnt { font-family: var(--mono); font-size: 11px; margin-left: 6px; opacity: 0.7; }
+
+    /* Portfolio Works Grid (Editorial Asymmetric Feel) */
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px;
+    }
+    .work-card {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s var(--ease), border-color 0.3s ease, box-shadow 0.3s ease;
+      transform-style: preserve-3d;
+    }
+    .work-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(226, 190, 110, 0.12), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .work-card:hover::before { opacity: 1; }
+    .work-card:hover {
+      border-color: var(--gold-line);
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.65);
+      background: var(--surface-hover);
+    }
+    .work-media {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #080a0f;
+      overflow: hidden;
+    }
+    .work-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s var(--ease);
+    }
+    .work-card:hover .work-media img { transform: scale(1.05); }
+    .work-top-badges {
+      position: absolute;
+      top: 14px; left: 14px; right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .num-chip {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(6, 7, 10, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
+      color: var(--gold-soft);
+    }
+    .cat-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(6, 7, 10, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e5e7eb;
+    }
+    .work-count-badge {
+      position: absolute;
+      right: 14px; bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(6, 7, 10, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+    .work-body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .work-title { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.35; }
+    .work-en { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.04em; }
+    .work-summary {
+      font-size: 13.2px;
+      color: var(--muted);
+      line-height: 1.7;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .tool-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: rgba(226, 190, 110, 0.08);
+      border: 1px solid rgba(226, 190, 110, 0.22);
+      color: var(--gold-soft);
+    }
+    .work-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .work-foot .go { color: var(--gold); font-weight: 600; transition: transform 0.2s; }
+    .work-card:hover .work-foot .go { transform: translateX(4px); }
+
+    /* VFX Specialty Portal Banner */
+    .vfx-portal {
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--gold-line);
+      background:
+        radial-gradient(600px 300px at 15% 15%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(500px 300px at 85% 80%, rgba(226, 190, 110, 0.14), transparent 65%),
+        var(--surface);
+      padding: 38px 36px;
+    }
+    .vfx-portal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .vfx-portal h3 { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 34px); margin-top: 10px; }
+    .vfx-portal p { max-width: 620px; color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .vfx-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .vfx-tile {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      text-decoration: none;
+      display: block;
+    }
+    .vfx-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease); display: block; }
+    .vfx-tile:hover img { transform: scale(1.07); }
+    .vfx-tile span {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 22px 12px 9px;
+      background: linear-gradient(transparent, rgba(5, 7, 11, 0.92));
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    /* Resume & Skills Grid */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 28px;
+    }
+    .glass-panel {
+      border-radius: 18px;
+      padding: 28px 30px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .glass-panel h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .glass-panel h3 span { font-family: var(--mono); font-size: 11px; color: var(--gold); letter-spacing: 0.16em; }
+
+    .skill-list { display: flex; flex-direction: column; gap: 16px; }
+    .skill-row-head { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
+    .skill-row-head strong { color: var(--text); }
+    .skill-row-head span { font-size: 12px; color: var(--muted); }
+    .skill-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .skill-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9f7c34, var(--gold), var(--gold-soft));
+      transition: width 1.2s var(--ease);
+    }
+
+    .timeline { display: flex; flex-direction: column; gap: 18px; }
+    .tl-item {
+      padding-left: 18px;
+      border-left: 1px solid var(--gold-line);
+      position: relative;
+    }
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -4px; top: 6px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+    .tl-period { font-family: var(--mono); font-size: 11px; color: var(--gold); }
+    .tl-title { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .tl-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .honor-list { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .honor-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(226, 190, 110, 0.05);
+      border: 1px solid rgba(226, 190, 110, 0.14);
+      font-size: 13px;
+    }
+    .honor-row strong { color: var(--gold-soft); font-size: 12.5px; white-space: nowrap; }
+
+    /* Contact Footer */
+    .contact-card {
+      margin-top: 96px;
+      border-radius: 24px;
+      padding: 54px 36px;
+      text-align: center;
+      border: 1px solid var(--gold-line);
+      background:
+        radial-gradient(600px 260px at 50% 0%, rgba(226, 190, 110, 0.14), transparent 70%),
+        var(--surface);
+    }
+    .contact-card h2 { font-family: var(--serif); font-size: clamp(28px, 3.6vw, 44px); letter-spacing: 0.12em; margin-top: 12px; }
+    .contact-card p { color: var(--muted); font-size: 14px; margin-top: 10px; }
+    .contact-pills {
+      margin-top: 28px;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .contact-pill {
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+    }
+    .contact-pill:hover { border-color: var(--gold); color: var(--gold-soft); transform: translateY(-2px); background: rgba(226, 190, 110, 0.1); }
+
+    footer {
+      max-width: 1380px;
+      margin: 40px auto 0;
+      padding: 24px 28px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--dim);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    /* Project Detail Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 5, 8, 0.9);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: min(1320px, 100%);
+      max-height: 94vh;
+      overflow-y: auto;
+      background: #0c0e15;
+      border: 1px solid var(--gold-line);
+      border-radius: 20px;
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.85);
+    }
+    .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(12, 14, 21, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 18px 26px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .modal-head h3 { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .icon-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-hi);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.18s;
+    }
+    .icon-btn:hover { border-color: var(--gold); color: var(--gold-soft); }
+
+    .modal-body { padding: 26px; display: flex; flex-direction: column; gap: 22px; }
+    .modal-info-row {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      padding: 20px 22px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .modal-info-row p { font-size: 13.5px; color: #cbd5e1; line-height: 1.8; }
+    .hl-ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .hl-ul li { font-size: 13px; color: #cbd5e1; padding-left: 14px; position: relative; line-height: 1.65; }
+    .hl-ul li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+
+    .modal-video-box {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--gold-line);
+      background: #000;
+    }
+    .modal-video-box video { width: 100%; max-height: 520px; display: block; }
+
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s;
+    }
+    .tab-btn.active { background: rgba(226, 190, 110, 0.16); border-color: var(--gold); color: var(--gold-soft); }
+
+    .modal-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .mg-item {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #07090e;
+      cursor: zoom-in;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mg-item:hover { border-color: var(--gold-line); transform: translateY(-2px); }
+    .mg-item.wide { grid-column: span 2; }
+    .mg-item img { width: 100%; height: auto; display: block; max-height: 560px; object-fit: contain; background: #07090e; }
+    .mg-cap { padding: 10px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+
+    /* Fullscreen Zoom Lightbox */
+    .zoom-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(2, 3, 5, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .zoom-bg.open { display: flex; }
+    .zoom-bg img { max-width: 94vw; max-height: 82vh; object-fit: contain; border-radius: 8px; border: 1px solid var(--border-hi); }
+    .zoom-bar { margin-top: 14px; display: flex; align-items: center; gap: 14px; color: #e2e8f0; font-size: 13px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(16, 19, 27, 0.95);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 220;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 980px) {
+      .hero-inner, .cmp-grid, .works-grid, .about-grid, .modal-info-row, .modal-gallery, .vfx-strip { grid-template-columns: 1fr; }
+      .mg-item.wide { grid-column: span 1; }
+      .nav-links { display: none; }
+      .hero-metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="curtain" id="curtain">
+    <div class="curtain-inner">
+      <div class="curtain-name">莫德权 · PORTFOLIO</div>
+      <div class="curtain-bar"></div>
+    </div>
+  </div>
+
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <div class="cursor-aura" id="cursorAura"></div>
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="nav-brand">
+        <div class="monogram">莫</div>
+        <div class="nav-brand-txt">
+          <strong>莫德权</strong>
+          <span>MO DEQUAN · 3D &amp; UE5</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="#compare">交互对比</a>
+        <a href="#works">精选作品</a>
+        <a href="#vfx-portal">UE5 特效专题</a>
+        <a href="#about">能力与履历</a>
+        <a href="#contact">联系我</a>
+      </div>
+      <a href="https://aske1688.github.io/ue5-vfx-portfolio/" target="_blank" class="btn btn-gold">UE5 特效专题站 ↗</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <canvas id="waveCanvas"></canvas>
+    <div class="hero-vignette"></div>
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> 3D GAME ART · 2026 PORTFOLIO</div>
+        <h1 class="hero-title">莫德权 <span class="gold">作品集</span></h1>
+        <div class="hero-sub">CHARACTER · PROP · PBR / NPR · UNREAL ENGINE 5</div>
+        <p class="hero-bio" id="heroBio"></p>
+        <div class="hero-cta">
+          <a href="#works" class="btn btn-gold">浏览全部 10 组精选作品 ↓</a>
+          <a href="#compare" class="btn">体验交互线框/双风格对比</a>
+          <a href="https://aske1688.github.io/ue5-vfx-portfolio/" target="_blank" class="btn">进入 UE5 特效专题站 ↗</a>
+        </div>
+        <div class="hero-metrics">
+          <div class="metric"><strong data-count="10">0</strong><span>精选建模与引擎项目</span></div>
+          <div class="metric"><strong data-count="10">0</strong><span>UE5 Niagara 独立特效</span></div>
+          <div class="metric"><strong>PBR+NPR</strong><span>双渲染管线掌握</span></div>
+          <div class="metric"><strong>AI+UE5</strong><span>全流程工业提效</span></div>
+        </div>
+      </div>
+
+      <div class="hero-stage-card" id="heroTiltCard">
+        <div class="hero-video-wrap" onclick="openWork('01_anime_char')" style="cursor:pointer;">
+          <video src="assets/01_anime_char/turntable.mp4" autoplay loop muted playsinline poster="assets/01_anime_char/hero.jpg"></video>
+          <div class="hero-stage-overlay">
+            <div>
+              <div class="t">01 · 赛博机能二次元角色（UE5 实机旋转渲染）</div>
+              <div class="s">PBR + NPR · MATCAP · KAJIYA-KAY · 点击查看材质节点拆解</div>
+            </div>
+            <span class="num-chip">LIVE</span>
+          </div>
+        </div>
+        <div class="hero-mini-strip">
+          <div class="hero-mini-item" onclick="openWork('02_ai_monster')">
+            <img src="assets/02_ai_monster/hero.jpg" alt="AI辅助建模小怪" />
+            <span>02 · AI管线小怪</span>
+          </div>
+          <div class="hero-mini-item" onclick="openWork('05_scifi_pickaxe')">
+            <img src="assets/05_scifi_pickaxe/stylized_1.jpg" alt="科技战镐" />
+            <span>05 · 双风格战镐</span>
+          </div>
+          <div class="hero-mini-item" onclick="openWork('09_qinghua_museum')">
+            <img src="assets/07_ue5_tech/qinghua_cover.jpg" alt="青花瓷博物馆" />
+            <span>09 · UE5数字展馆</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 01: Interactive Sliders -->
+  <section class="section reveal" id="compare">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">01 / INTERACTIVE INSPECTION</div>
+        <h2 class="sec-title">实时交互对比检视</h2>
+      </div>
+      <p class="sec-desc">按住并左右拖动滑杆，直观检验游戏低模布线规整度，以及同一资产在 UE5 风格化与写实 PBR 之间的材质转译能力。</p>
+    </div>
+    <div class="cmp-grid" id="cmpGrid"></div>
+  </section>
+
+  <!-- Section 02: Selected Works -->
+  <section class="section reveal" id="works">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">02 / SELECTED WORKS</div>
+        <h2 class="sec-title">精选建模与 UE5 工程作品</h2>
+      </div>
+      <div class="filters" id="filterBar"></div>
+    </div>
+    <div class="works-grid" id="worksGrid"></div>
+  </section>
+
+  <!-- Section 03: UE5 VFX Specialty Portal -->
+  <section class="section reveal" id="vfx-portal">
+    <div class="vfx-portal">
+      <div class="vfx-portal-head">
+        <div>
+          <div class="eyebrow"><span class="dot"></span> COMPANION SPECIALTY SITE · UE5 NIAGARA &amp; SD</div>
+          <h3>UE5 实时游戏特效 &amp; 程序化贴图独立专题站</h3>
+          <p>收录 10 套独立制作的 UE5 Niagara 实机动态特效（含角色战锤动作联动雷电重击、25 发射器风格化水元素、黑洞折射爆炸、24 发射器立体魔法阵、四元素属性球矩阵）及 3 套 Substance 3D Designer 程序化 .sbsar 贴图节点图，支持 0.25× 逐帧慢放拆解。</p>
+        </div>
+        <a href="https://aske1688.github.io/ue5-vfx-portfolio/" target="_blank" class="btn btn-gold">打开特效动态作品集 ↗</a>
+      </div>
+      <div class="vfx-strip" id="vfxStrip"></div>
+    </div>
+  </section>
+
+  <!-- Section 04: About / Skills / Resume -->
+  <section class="section reveal" id="about">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">03 / PROFILE &amp; CAPABILITIES</div>
+        <h2 class="sec-title">个人履历与技术栈</h2>
+      </div>
+      <p class="sec-desc">广州南方学院 · 数字媒体艺术专业 · 熟悉 3D 角色/道具全流程与 Unreal Engine 5 实时渲染、Shader 及 Niagara 特效。</p>
+    </div>
+    <div class="about-grid">
+      <div class="glass-panel">
+        <h3>核心软件与管线能力 <span>SOFTWARE &amp; PIPELINE</span></h3>
+        <div class="skill-list" id="skillList"></div>
+      </div>
+      <div class="glass-panel">
+        <h3>经历与所获荣誉 <span>EXPERIENCE &amp; HONORS</span></h3>
+        <div class="timeline" id="expTimeline"></div>
+        <div class="honor-list" id="honorList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 05: Contact -->
+  <section class="section reveal" id="contact">
+    <div class="contact-card">
+      <div class="eyebrow" style="margin:0 auto;"><span class="dot"></span> GET IN TOUCH · 随时入职</div>
+      <h2>感谢观看 · 期待与您交流</h2>
+      <p>点击下方联系方式一键复制，欢迎沟通 3D 角色建模、游戏道具、UE5 技术美术与实时特效岗位机会。</p>
+      <div class="contact-pills">
+        <button class="contact-pill" onclick="copyText('15015881485', '手机号已复制：15015881485')">☎ 15015881485（点击复制）</button>
+        <button class="contact-pill" onclick="copyText('Aske1688@outlook.com', '邮箱已复制：Aske1688@outlook.com')">✉ Aske1688@outlook.com（点击复制）</button>
+        <a class="contact-pill" style="text-decoration:none;" href="https://aske1688.github.io/ue5-vfx-portfolio/" target="_blank">✦ UE5 特效专题站 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© 2026 MO DEQUAN · 莫德权个人作品集</div>
+    <div>3D GAME ART · PBR / NPR · UNREAL ENGINE 5 · NIAGARA VFX</div>
+  </footer>
+
+  <!-- Project Detail Modal -->
+  <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3><span class="num-chip" id="mIdx">01</span> <span id="mTitle"></span></h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a class="btn" id="mBiliBtn" target="_blank" style="display:none;padding:7px 14px;font-size:12px;">▶ 观看 B 站实机演示 ↗</a>
+          <button class="icon-btn" id="mPrev" title="上一个作品">‹</button>
+          <button class="icon-btn" id="mNext" title="下一个作品">›</button>
+          <button class="icon-btn" id="mClose" title="关闭 (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-info-row">
+          <div>
+            <div class="tool-row" id="mTools" style="margin-bottom:10px;"></div>
+            <p id="mSummary"></p>
+          </div>
+          <ul class="hl-ul" id="mHighlights"></ul>
+        </div>
+        <div class="modal-video-box" id="mVideoBox" style="display:none;">
+          <video id="mVideo" controls loop playsinline></video>
+        </div>
+        <div class="tab-bar" id="mTabs"></div>
+        <div class="modal-gallery" id="mGallery"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Zoom Lightbox -->
+  <div class="zoom-bg" id="zoomBg">
+    <img id="zoomImg" src="" alt="Zoom View" />
+    <div class="zoom-bar">
+      <button class="icon-btn" id="zPrev">‹</button>
+      <span id="zoomCap"></span>
+      <button class="icon-btn" id="zNext">›</button>
+      <button class="icon-btn" id="zClose">✕</button>
+    </div>
+  </div>
+
+  <script src="data/works_data.js"></script>
+  <script>
+    const SITE = window.PORTFOLIO_SITE;
+
+    // 1. Curtain release
+    window.addEventListener("load", () => {
+      setTimeout(() => document.getElementById("curtain").classList.add("done"), 480);
+    });
+
+    // 2. Parametric Flowing Champagne-Gold Wave Canvas (Inspired by 02_流金曲面雕塑)
+    (() => {
+      const canvas = document.getElementById("waveCanvas");
+      const ctx = canvas.getContext("2d");
+      let w, h, dpr;
+      let mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5;
+      const particles = Array.from({ length: 42 }, () => ({
+        x: Math.random(), y: Math.random(),
+        r: Math.random() * 1.6 + 0.5,
+        vy: -(Math.random() * 0.00025 + 0.00008),
+        vx: (Math.random() - 0.5) * 0.00012,
+        a: Math.random() * 0.5 + 0.15
+      }));
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = canvas.clientWidth;
+        h = canvas.clientHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      window.addEventListener("pointermove", (e) => {
+        tx = e.clientX / Math.max(window.innerWidth, 1);
+        ty = e.clientY / Math.max(window.innerHeight, 1);
+      });
+
+      function draw(t) {
+        mx += (tx - mx) * 0.05;
+        my += (ty - my) * 0.05;
+        ctx.clearRect(0, 0, w, h);
+
+        // Ambient warm center glow
+        const rg = ctx.createRadialGradient(w * (0.45 + (mx - 0.5) * 0.12), h * (0.45 + (my - 0.5) * 0.1), 10, w * 0.5, h * 0.45, Math.max(w, h) * 0.55);
+        rg.addColorStop(0, "rgba(226, 190, 110, 0.11)");
+        rg.addColorStop(0.5, "rgba(180, 130, 50, 0.03)");
+        rg.addColorStop(1, "rgba(6, 7, 10, 0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Flowing gold parametric ribbons
+        const lines = 32;
+        const time = t * 0.00045;
+        for (let i = 0; i < lines; i++) {
+          const ratio = i / (lines - 1);
+          const alpha = 0.06 + Math.sin(ratio * Math.PI) * 0.26;
+          ctx.beginPath();
+          const grad = ctx.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, `rgba(190, 145, 65, ${alpha * 0.25})`);
+          grad.addColorStop(0.35, `rgba(226, 190, 110, ${alpha})`);
+          grad.addColorStop(0.62, `rgba(255, 240, 200, ${alpha * 1.25})`);
+          grad.addColorStop(1, `rgba(180, 135, 60, ${alpha * 0.2})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = ratio > 0.42 && ratio < 0.58 ? 1.25 : 0.75;
+
+          const steps = 72;
+          for (let s = 0; s <= steps; s++) {
+            const u = s / steps;
+            const x = u * w;
+            const spread = (ratio - 0.5) * 2.0;
+            const pinch = Math.sin(u * Math.PI * 1.65 + time * 1.2);
+            const wave1 = Math.sin(u * 4.2 + time + spread * 0.45) * (h * 0.13);
+            const wave2 = Math.cos(u * 2.4 - time * 0.8 + spread * 0.9) * (h * 0.075);
+            const mousePull = Math.exp(-Math.pow((u - mx) * 3.2, 2)) * (my - 0.5) * 75;
+            const y = h * 0.46 + wave1 + wave2 * pinch + spread * (h * 0.14) * pinch + mousePull;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Gold dust particles
+        for (const p of particles) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+          if (p.x < 0) p.x = 1; if (p.x > 1) p.x = 0;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(245, 223, 170, ${p.a})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
+
+    // 3. Cursor Aura & Scroll Progress
+    const aura = document.getElementById("cursorAura");
+    if (window.matchMedia("(pointer: fine)").matches) {
+      window.addEventListener("pointermove", (e) => {
+        aura.style.opacity = "1";
+        aura.style.left = e.clientX + "px";
+        aura.style.top = e.clientY + "px";
+      });
+    }
+    window.addEventListener("scroll", () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+      document.getElementById("scrollProgress").style.width = pct + "%";
+    }, { passive: true });
+
+    // Hero 3D subtle tilt
+    const heroCard = document.getElementById("heroTiltCard");
+    heroCard.addEventListener("pointermove", (e) => {
+      const r = heroCard.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      heroCard.style.transform = `perspective(1000px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`;
+    });
+    heroCard.addEventListener("pointerleave", () => { heroCard.style.transform = ""; });
+
+    // 4. Populate Profile & Count-up Metrics
+    document.getElementById("heroBio").textContent = SITE.profile.bio;
+    document.querySelectorAll("[data-count]").forEach(el => {
+      const target = Number(el.dataset.count);
+      let cur = 0;
+      const step = () => {
+        cur++;
+        el.textContent = cur + "+";
+        if (cur < target) setTimeout(step, 55);
+      };
+      setTimeout(step, 550);
+    });
+
+    // 5. Interactive Drag-to-Compare Sliders
+    const cmpGrid = document.getElementById("cmpGrid");
+    cmpGrid.innerHTML = SITE.comparisons.map(c => `
+      <div class="cmp-card">
+        <div class="cmp-stage" data-cmp="${c.id}">
+          <img src="${c.leftImg}" alt="${c.leftLabel}" />
+          <img class="cmp-after" src="${c.rightImg}" alt="${c.rightLabel}" />
+          <div class="cmp-divider"></div>
+          <div class="cmp-handle">⟷</div>
+          <span class="cmp-pill left">${c.leftLabel}</span>
+          <span class="cmp-pill right">${c.rightLabel}</span>
+        </div>
+        <div class="cmp-body">
+          <div class="b">${c.badge}</div>
+          <h3>${c.title}</h3>
+          <p>${c.desc}</p>
+        </div>
+      </div>
+    `).join("");
+
+    cmpGrid.querySelectorAll(".cmp-stage").forEach(stage => {
+      const after = stage.querySelector(".cmp-after");
+      const divider = stage.querySelector(".cmp-divider");
+      const handle = stage.querySelector(".cmp-handle");
+      let dragging = false;
+
+      const setPos = (clientX) => {
+        const r = stage.getBoundingClientRect();
+        const pct = Math.max(4, Math.min(96, ((clientX - r.left) / r.width) * 100));
+        after.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        divider.style.left = pct + "%";
+        handle.style.left = pct + "%";
+      };
+      stage.addEventListener("pointerdown", (e) => { dragging = true; stage.setPointerCapture(e.pointerId); setPos(e.clientX); });
+      stage.addEventListener("pointermove", (e) => { if (dragging) setPos(e.clientX); });
+      stage.addEventListener("pointerup", () => { dragging = false; });
+      stage.addEventListener("pointercancel", () => { dragging = false; });
+    });
+
+    // 6. Works Filter & 3D Tilt Gallery
+    let activeCat = "all";
+    const filterBar = document.getElementById("filterBar");
+    const worksGrid = document.getElementById("worksGrid");
+
+    function renderFilters() {
+      filterBar.innerHTML = SITE.categories.map(c => `
+        <button class="filter-btn ${c.id === activeCat ? "active" : ""}" data-cat="${c.id}">
+          ${c.label}<span class="cnt">${c.count}</span>
+        </button>
+      `).join("");
+      filterBar.querySelectorAll(".filter-btn").forEach(b => {
+        b.addEventListener("click", () => { activeCat = b.dataset.cat; renderFilters(); renderWorks(); });
+      });
+    }
+
+    function renderWorks() {
+      const list = activeCat === "all" ? SITE.works : SITE.works.filter(w => w.category === activeCat);
+      worksGrid.innerHTML = list.map(w => {
+        const totalImgs = w.tabs.reduce((acc, t) => acc + t.items.length, 0);
+        return `
+          <article class="work-card" data-id="${w.id}">
+            <div class="work-media">
+              <img src="${w.cover}" alt="${w.title}" loading="lazy" />
+              <div class="work-top-badges">
+                <span class="num-chip">${w.index}</span>
+                <span class="cat-chip">${w.categoryLabel}</span>
+              </div>
+              <span class="work-count-badge">${w.video ? "含实机视频 · " : ""}${totalImgs} 张详图</span>
+            </div>
+            <div class="work-body">
+              <div class="work-title">${w.title}</div>
+              <div class="work-en">${w.enTitle}</div>
+              <p class="work-summary">${w.summary}</p>
+              <div class="tool-row">${w.tools.map(t => `<span class="tool-tag">${t}</span>`).join("")}</div>
+              <div class="work-foot">
+                <span>${w.tabs.map(t => t.name).join(" · ")}</span>
+                <span class="go">进入拆解 →</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      worksGrid.querySelectorAll(".work-card").forEach(card => {
+        card.addEventListener("pointermove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          card.style.setProperty("--mx", x + "px");
+          card.style.setProperty("--my", y + "px");
+          const rx = ((y / r.height) - 0.5) * -4.5;
+          const ry = ((x / r.width) - 0.5) * 4.5;
+          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+        });
+        card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+        card.addEventListener("click", () => openWork(card.dataset.id));
+      });
+    }
+
+    // 7. VFX Portal Strip
+    document.getElementById("vfxStrip").innerHTML = SITE.vfxShowcase.map(v => `
+      <a class="vfx-tile" href="${SITE.profile.vfxSiteUrl}" target="_blank">
+        <img src="${v.img}" alt="${v.label}" loading="lazy" />
+        <span>${v.label}</span>
+      </a>
+    `).join("");
+
+    // 8. Skills, Experience & Honors
+    document.getElementById("skillList").innerHTML = SITE.profile.software.map(s => `
+      <div class="skill-item">
+        <div class="skill-row-head"><strong>${s.name}</strong><span>${s.role}</span></div>
+        <div class="skill-track"><div class="skill-fill" data-level="${s.level}"></div></div>
+      </div>
+    `).join("");
+
+    document.getElementById("expTimeline").innerHTML = SITE.profile.experience.map(e => `
+      <div class="tl-item">
+        <div class="tl-period">${e.period}</div>
+        <div class="tl-title">${e.org} · ${e.role}</div>
+        <div class="tl-desc">${e.desc}</div>
+      </div>
+    `).join("");
+
+    document.getElementById("honorList").innerHTML = SITE.profile.honors.map(h => `
+      <div class="honor-row">
+        <span>${h.year} · ${h.title}</span>
+        <strong>${h.award}</strong>
+      </div>
+    `).join("");
+
+    // 9. Scroll Reveal + Skill Bar Fill Observer
+    const revObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          e.target.querySelectorAll(".skill-fill").forEach(bar => {
+            bar.style.width = bar.dataset.level + "%";
+          });
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(el => revObserver.observe(el));
+
+    // 10. Project Modal & Zoom Lightbox
+    let curWork = null;
+    let curTabIdx = 0;
+    let zoomItems = [];
+    let zoomIdx = 0;
+    const modalBg = document.getElementById("modalBg");
+    const zoomBg = document.getElementById("zoomBg");
+
+    function renderModalTab() {
+      if (!curWork) return;
+      document.getElementById("mTabs").innerHTML = curWork.tabs.map((t, i) => `
+        <button class="tab-btn ${i === curTabIdx ? "active" : ""}" data-tidx="${i}">${t.name} (${t.items.length})</button>
+      `).join("");
+      document.querySelectorAll("#mTabs .tab-btn").forEach(b => {
+        b.addEventListener("click", () => { curTabIdx = Number(b.dataset.tidx); renderModalTab(); });
+      });
+
+      const items = curWork.tabs[curTabIdx].items;
+      zoomItems = items;
+      document.getElementById("mGallery").innerHTML = items.map((it, idx) => `
+        <figure class="mg-item ${items.length === 1 || idx === 0 && items.length % 2 === 1 ? "wide" : ""}" data-zidx="${idx}">
+          <img src="${it.img}" alt="${it.caption}" loading="lazy" />
+          <figcaption class="mg-cap"><span>${it.caption}</span><span>点击放大 ⤢</span></figcaption>
+        </figure>
+      `).join("");
+      document.querySelectorAll("#mGallery .mg-item").forEach(el => {
+        el.addEventListener("click", () => openZoom(Number(el.dataset.zidx)));
+      });
+    }
+
+    function openWork(id) {
+      const w = SITE.works.find(x => x.id === id);
+      if (!w) return;
+      curWork = w;
+      curTabIdx = 0;
+      document.getElementById("mIdx").textContent = w.index;
+      document.getElementById("mTitle").textContent = w.title;
+      document.getElementById("mSummary").textContent = w.summary;
+      document.getElementById("mTools").innerHTML = w.tools.map(t => `<span class="tool-tag">${t}</span>`).join("");
+      document.getElementById("mHighlights").innerHTML = w.highlights.map(h => `<li>${h}</li>`).join("");
+
+      const biliBtn = document.getElementById("mBiliBtn");
+      if (w.bilibiliUrl) { biliBtn.style.display = "inline-flex"; biliBtn.href = w.bilibiliUrl; }
+      else { biliBtn.style.display = "none"; }
+
+      const vBox = document.getElementById("mVideoBox");
+      const vEl = document.getElementById("mVideo");
+      if (w.video) {
+        vBox.style.display = "block";
+        vEl.src = w.video;
+        vEl.play().catch(() => {});
+      } else {
+        vBox.style.display = "none";
+        vEl.pause();
+        vEl.removeAttribute("src");
+      }
+
+      renderModalTab();
+      modalBg.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    window.openWork = openWork;
+
+    function closeWork() {
+      const vEl = document.getElementById("mVideo");
+      vEl.pause();
+      modalBg.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    document.getElementById("mClose").addEventListener("click", closeWork);
+    modalBg.addEventListener("click", (e) => { if (e.target === modalBg) closeWork(); });
+    document.getElementById("mPrev").addEventListener("click", () => {
+      const i = SITE.works.findIndex(x => x.id === curWork.id);
+      openWork(SITE.works[(i - 1 + SITE.works.length) % SITE.works.length].id);
+    });
+    document.getElementById("mNext").addEventListener("click", () => {
+      const i = SITE.works.findIndex(x => x.id === curWork.id);
+      openWork(SITE.works[(i + 1) % SITE.works.length].id);
+    });
+
+    function openZoom(i) {
+      zoomIdx = i;
+      const it = zoomItems[zoomIdx];
+      if (!it) return;
+      document.getElementById("zoomImg").src = it.img;
+      document.getElementById("zoomCap").textContent = `${zoomIdx + 1}/${zoomItems.length} · ${it.caption}`;
+      zoomBg.classList.add("open");
+    }
+    function closeZoom() { zoomBg.classList.remove("open"); }
+    document.getElementById("zClose").addEventListener("click", closeZoom);
+    zoomBg.addEventListener("click", (e) => { if (e.target === zoomBg) closeZoom(); });
+    document.getElementById("zPrev").addEventListener("click", () => openZoom((zoomIdx - 1 + zoomItems.length) % zoomItems.length));
+    document.getElementById("zNext").addEventListener("click", () => openZoom((zoomIdx + 1) % zoomItems.length));
+
+    document.addEventListener("keydown", (e) => {
+      if (zoomBg.classList.contains("open")) {
+        if (e.key === "Escape") closeZoom();
+        else if (e.key === "ArrowLeft") document.getElementById("zPrev").click();
+        else if (e.key === "ArrowRight") document.getElementById("zNext").click();
+        return;
+      }
+      if (modalBg.classList.contains("open")) {
+        if (e.key === "Escape") closeWork();
+        else if (e.key === "ArrowLeft") document.getElementById("mPrev").click();
+        else if (e.key === "ArrowRight") document.getElementById("mNext").click();
+      }
+    });
+
+    // 11. Copy Toast
+    function copyText(txt, msg) {
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+    window.copyText = copyText;
+
+    // Init
+    renderFilters();
+    renderWorks();
+  </script>
+</body>
+</html>
